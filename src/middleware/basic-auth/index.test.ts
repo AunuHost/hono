@@ -320,6 +320,25 @@ describe('Basic Auth by Middleware', () => {
   })
 })
 
+describe('Basic Auth with a line terminator in the password', () => {
+  it.each(['\n', '\r', '\u2028', '\u2029'])(
+    'Should authorize a password containing a line terminator (%j)',
+    async (terminator) => {
+      const app = new Hono()
+      const password = `pass${terminator}word`
+      app.use(basicAuth({ username: 'admin', password }))
+      app.get('/', (c) => c.text('ok'))
+
+      const credential = Buffer.from(`admin:${password}`, 'utf8').toString('base64')
+      const res = await app.request('/', {
+        headers: { Authorization: `Basic ${credential}` },
+      })
+      expect(res.status).toBe(200)
+      expect(await res.text()).toBe('ok')
+    }
+  )
+})
+
 describe('Basic Auth with onAuthSuccess', () => {
   const username = 'callback-user'
   const password = 'callback-pass'

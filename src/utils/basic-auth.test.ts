@@ -44,6 +44,23 @@ describe('auth', () => {
     expect(res).toEqual({ username: '', password: 'password' })
   })
 
+  it.each(['\n', '\r', '\u2028', '\u2029'])(
+    'auth() - password containing a line terminator (%j)',
+    (terminator) => {
+      const password = `pass${terminator}word`
+      // Encode as UTF-8 first so characters outside Latin-1 (U+2028, U+2029) survive btoa()
+      const validBase64 = btoa(
+        String.fromCharCode(...new TextEncoder().encode(`username:${password}`))
+      )
+      const res = auth(
+        new Request('http://localhost/auth', {
+          headers: { Authorization: `Basic ${validBase64}` },
+        })
+      )
+      expect(res).toEqual({ username: 'username', password })
+    }
+  )
+
   it('auth() - empty password', () => {
     const validBase64 = btoa('username:')
     const res = auth(
